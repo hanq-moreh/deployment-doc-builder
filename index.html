@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deployment Request Builder</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#fff; --line:#e4e6eb; --ink:#1d2129; --muted:#65676b;
+    --accent:#2f6fed; --accent-soft:#e7f0ff;
+    --grey:#e3e5e8; --grey-fg:#5a5d63;
+    --yellow:#fdf0cf; --yellow-fg:#8a6a00;
+    --green:#d6f0db; --green-fg:#1f7a35;
+    --red:#ffdada; --red-fg:#c0392b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px}
+  header h1{font-size:15px;margin:0;font-weight:700;flex:0 0 auto}
+  header .sp{flex:1}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:7px 12px;transition:.12s}
+  button:hover{border-color:#c7cad1}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+  button.primary:hover{background:#255fd6}
+  button.ghost{border-color:transparent;color:var(--muted);padding:4px 8px}
+  button.mini{padding:3px 8px;font-size:12px;border-radius:6px}
+  button.tablebtn{font-size:12px;font-weight:600;border-color:var(--accent);color:var(--accent);padding:5px 10px}
+  button.tablebtn:hover{background:var(--accent-soft)}
+  .wrap{display:grid;grid-template-columns:minmax(460px,1fr) minmax(440px,1.05fr);gap:0;height:calc(100vh - 53px)}
+  .col{overflow:auto;padding:18px 20px}
+  .col.form{border-right:1px solid var(--line)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+  .card>summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:600;display:flex;align-items:center;gap:8px;user-select:none}
+  .card>summary::-webkit-details-marker{display:none}
+  .card>summary .chev{transition:.15s;color:var(--muted);font-size:12px}
+  .card[open]>summary .chev{transform:rotate(90deg)}
+  .card .body{padding:4px 16px 16px}
+  label.field{display:block;margin:10px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
+  input[type=text],input[type=date],textarea,select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  textarea{resize:vertical;min-height:64px;line-height:1.5}
+  .row2{display:flex;gap:10px}.row2>*{flex:1}
+  .inline{display:flex;align-items:center;gap:8px}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:600;cursor:pointer}
+  .repeat-item{border:1px solid var(--line);border-radius:9px;padding:10px;margin:8px 0;background:#fafbfc}
+  .repeat-item.excluded{opacity:.55}
+  .repeat-item .head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .repeat-item .head .grip{cursor:grab;color:#b9bdc5;font-size:15px;padding:0 2px}
+  .repeat-item.drag{opacity:.4}.repeat-item.over{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.4px;padding:2px 8px;border-radius:5px}
+  .addbtn{width:100%;border-style:dashed;color:var(--muted);margin-top:6px}
+  .hint{font-size:12px;color:var(--muted);margin:2px 0 0}
+  .summary-hl{box-shadow:0 0 0 2px var(--accent-soft);border-color:var(--accent)!important}
+  .pill{font-size:10px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:20px;color:#fff}
+  .pill.sw{background:#8a8f98}.pill.model{background:var(--accent)}.pill.qa{background:#1f7a35}
+  .statusseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:2px}
+  .stbtn{border:0;border-right:1px solid var(--line);border-radius:0;padding:6px 12px;font-size:11px;font-weight:700;letter-spacing:.3px;color:#9aa0a6;background:#fff}
+  .stbtn:last-child{border-right:0}
+  .stbtn.on.grey{background:var(--grey);color:var(--grey-fg)}
+  .stbtn.on.yellow{background:var(--yellow);color:var(--yellow-fg)}
+  .stbtn.on.green{background:var(--green);color:var(--green-fg)}
+  /* modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(20,22,28,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal{background:#fff;border-radius:14px;width:min(720px,94vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .modal-head{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);font-weight:700}
+  .modal-head .sp{flex:1}
+  .modal-body{padding:14px 18px;overflow:auto}
+
+  .col.preview{background:#fff}
+  .pv-bar{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:0;background:#fff;padding-bottom:8px}
+  .pv-bar .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .pv-bar .seg button{border:0;border-radius:0;padding:6px 12px;font-size:12px}
+  .pv-bar .seg button.on{background:var(--accent);color:#fff}
+  .doc h1{font-size:23px;margin:.2em 0 .6em}
+  .doc h2{font-size:17px;margin:1.5em 0 .5em;border-bottom:1px solid #eee;padding-bottom:5px}
+  .doc h3{font-size:14px;margin:1.1em 0 .3em;color:#333}
+  .doc table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}
+  .doc th,.doc td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  .doc th{background:#f6f7f9}
+  .doc code{background:#f0f1f4;padding:1px 5px;border-radius:4px;font-size:12px}
+  .doc .callout{padding:11px 14px;border-radius:8px;margin:12px 0}
+  .doc .callout.info{background:var(--accent-soft)}.doc .callout.warning{background:var(--yellow)}.doc .callout.note{background:#f3eafe}
+  .badge{font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:5px}
+  pre.raw{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:14px;color:#2b2f36}
+  .fmt-note{font-size:11px;color:var(--muted);margin:0 0 8px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2129;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:200}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 Deployment Request Builder</h1>
+  <span style="font-size:12px;color:var(--muted)">Target models once · each task = a section · status as buttons</span>
+  <span class="sp"></span>
+  <button class="mini" id="btnReset">Reset</button>
+  <button id="btnCopy">📑 Copy</button>
+  <button class="primary" id="btnDownload">⬇ Download</button>
+</header>
+
+<div class="wrap">
+  <div class="col form" id="form"></div>
+  <div class="col preview">
+    <div class="pv-bar"><div class="seg">
+      <button id="tabRendered" class="on">Preview</button>
+      <button id="tabMd">Markdown</button>
+      <button id="tabConf">Confluence</button>
+    </div></div>
+    <div id="pvRendered" class="doc"></div>
+    <div id="pvText" hidden><p class="fmt-note" id="fmtNote"></p><pre id="pvRaw" class="raw"></pre></div>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CLUSTER_URL="https://cluster-status.ce.moreh.dev/";
+// ============ TASK TYPES ============
+const TYPES=[
+  {v:"moreh_sw_upgrade", t:"Moreh SW Upgrade",        cat:"sw"},
+  {v:"vllm_upgrade",     t:"vLLM Version Upgrade",    cat:"model"},
+  {v:"model_upgrade",    t:"Model Upgrade",           cat:"model"},
+  {v:"new_model",        t:"New Model Deployment",    cat:"model"},
+  {v:"new_moreh_sw",     t:"New Moreh SW Deployment", cat:"sw"},
+  {v:"qa",               t:"QA",                      cat:"qa"}
+];
+const TYPE=Object.fromEntries(TYPES.map(x=>[x.v,x]));
+const catOf=p=> (TYPE[p.type]||{cat:"sw"}).cat;
+const TASK_STATES=[["NOT STARTED","grey"],["IN PROGRESS","yellow"],["DONE","green"]];
+
+// ============ DEFAULT DATA ============
+const DEFAULT={
+  request:{
+    number:"01", title:"vLLM 0.22.0 Upgrade Deployment", wip:true,
+    deployment_status:"IN PROGRESS", qa_overall:"NOT STARTED",
+    task_type:"vLLM version upgrade — all production models to vLLM 0.22.0, preceded by a Heimdall (Moreh SW) upgrade for prefix cache aware routing. Only the vLLM version changes; all other server configs remain unchanged.",
+    summary:"Two updates are scheduled for this deployment. First, Heimdall will be upgraded to v0.9.0 on June 8 to enable prefix cache aware routing. Second, all production models will be upgraded to vLLM 0.22.0, with 1 pod per model ready by June 9 for QA and full rollout completing by June 10. Only the vLLM version is being upgraded — all other server configurations will remain unchanged."
+  },
+  dateMode:"range",
+  // global target models (model / hardware / image) — same across all tasks
+  targetModels:[
+    {name:"Kimi K2.6",        hw:"B300", img:"vllm-openai:v0.20.1",      mm:true,  sel:true},
+    {name:"GLM 5.1",          hw:"B300", img:"vllm-openai:glm51-cu130", mm:true,  sel:true},
+    {name:"GPT OSS 120B",     hw:"H100", img:"vllm-openai:v0.19.0",      mm:false, sel:true},
+    {name:"DeepSeek V4 Pro",  hw:"H200", img:"vllm-openai:v0.20.2",      mm:false, sel:true},
+    {name:"DeepSeek V4 Flash",hw:"H200", img:"vllm-openai:v0.20.2",      mm:false, sel:true},
+    {name:"Qwen 3.6 27B",     hw:"L40S", img:"vllm-openai:v0.20.2",      mm:true,  sel:true},
+    {name:"Gemma 4 31B",      hw:"L40S", img:"vllm-openai:v0.19.1",      mm:true,  sel:true}
+  ],
+  schedule:[
+    {type:"moreh_sw_upgrade", status:"NOT STARTED", include:true, label:"Heimdall Upgrade — Prefix Cache Aware Routing", start:"2026-06-08", end:"2026-06-08",
+     desc:"Heimdall will be upgraded to v0.9.0 by the P-team to enable prefix cache aware routing. This update also includes compatibility with vLLM 0.22.0 in preparation for the subsequent vLLM upgrade.",
+     callouts:[],
+     cells:{ "Qwen 3.6 27B":{status:"NOT STARTED",notes:"Mamba-hybrid architecture — prefix caching not supported (see note)"} }},
+    {type:"vllm_upgrade", status:"NOT STARTED", include:true, label:"vLLM Version Upgrade — vLLM 0.22.0", start:"2026-06-09", end:"2026-06-10",
+     desc:"All production models upgraded to vLLM 0.22.0. 1 pod per model ready by June 9 for QA; full rollout completing by June 10. Only the vLLM version is being upgraded — all other server configurations remain unchanged.",
+     callouts:[],
+     cells:{ "GLM 5.1":{upgrade:"NOT STARTED",note:"P-team checking upgrade feasibility"} }},
+    {type:"qa", status:"NOT STARTED", include:true, label:"QA", start:"2026-06-09", end:"2026-06-10",
+     desc:"QA performed per model after upgrade. MMMU Pro QA is only required for multimodal models. QA scope is limited compared to a full model deployment since only the vLLM version changed.",
+     callouts:[]}
+  ],
+  callouts:[
+    {type:"note", title:"GLM 5.1 — Upgrade feasibility under review.",
+     body:"GLM 5.1 is currently running on a custom image (vllm-openai:glm51-cu130). It appears that an upgrade to vLLM 0.22.0 may be possible, but the P-team is still checking. Upgrade status will be updated once confirmed."},
+    {type:"warning", title:"Why Qwen 3.6 27B does not support prefix cache aware routing:",
+     body:"Qwen 3.6 27B is a Mamba-hybrid model running with MTP (speculative decoding). Mamba layers do not use a normal KV cache — they hold an RNN-like recurrent state, and --mamba-cache-mode alignment is required to use prefix caching as an experimental feature. However, two issues prevent this: (1) attention block size is forced to 528 tokens for Mamba-hybrid models; (2) MTP cannot be used together with --mamba-cache-mode alignment and results in an error. Prefix cache aware routing is therefore disabled for this model to avoid performance degradation."}
+  ],
+  report_owner:"CE team",
+  qa_items:[
+    {name:"Sanity Check", owner:"P-team", scope:"all"},
+    {name:"MMLU Pro QA", owner:"MV team", scope:"all"},
+    {name:"Performance Benchmark (only shortchat)", owner:"MV team", scope:"all"},
+    {name:"MMMU Pro QA", owner:"MV team", scope:"multimodal"}
+  ],
+  qaResults:{}
+};
+const LS_KEY="deploy_doc_builder_v11";
+
+let S=load(); let currentFmt="md";
+function load(){ try{const r=localStorage.getItem(LS_KEY); if(r) return JSON.parse(r);}catch(e){} return clone(DEFAULT); }
+function clone(x){ return JSON.parse(JSON.stringify(x)); }
+(function normalize(){ if(!S.dateMode)S.dateMode="range"; if(!S.qaResults)S.qaResults={}; if(!Array.isArray(S.callouts))S.callouts=[];
+  if(!Array.isArray(S.targetModels))S.targetModels=[];
+  (S.schedule||[]).forEach(p=>{ if(!Array.isArray(p.callouts))p.callouts=[]; if(!p.cells)p.cells={}; }); })();
+function save(){ try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(e){} }
+
+const $=s=>document.querySelector(s);
+function el(tag,attrs={},...kids){
+  const n=document.createElement(tag);
+  for(const k in attrs){
+    if(k==="class")n.className=attrs[k];
+    else if(k.startsWith("on"))n.addEventListener(k.slice(2),attrs[k]);
+    else if(k==="html")n.innerHTML=attrs[k];
+    else n.setAttribute(k,attrs[k]);
+  }
+  kids.flat().forEach(c=> n.append(c?.nodeType?c:document.createTextNode(c)));
+  return n;
+}
+function esc(s){ return (s??"").toString().replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function badgeColor(t){ t=(t||"").toUpperCase();
+  if(t.startsWith("DONE")||t.startsWith("ENABLED")||t.startsWith("PASS"))return "green";
+  if(t.startsWith("NOT ENABLED")||t.startsWith("FAIL")||t.startsWith("BLOCK"))return "red";
+  if(t.startsWith("NOT STARTED")||t==="")return "grey";
+  return "yellow"; }
+function badge(t){ const c=badgeColor(t); return `<span class="badge" style="background:var(--${c});color:var(--${c}-fg)">${esc(t)}</span>`; }
+function confColor(t){ t=(t||"").toUpperCase();
+  if(t.startsWith("DONE")||t.startsWith("ENABLED")||t.startsWith("PASS"))return "Green";
+  if(t.startsWith("NOT ENABLED")||t.startsWith("FAIL")||t.startsWith("BLOCK"))return "Red";
+  if(t.startsWith("NOT STARTED")||t==="")return "Grey";
+  return "Yellow"; }
+function lozenge(t){ return `<ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${confColor(t)}</ac:parameter><ac:parameter ac:name="title">${esc(t)}</ac:parameter></ac:structured-macro>`; }
+
+function fmtNum(iso){ return iso ? iso.replace(/-/g,".") : ""; }
+function fmtRange(s,e){ if(S.dateMode==="endonly")return fmtNum(e||s); if(!s)return fmtNum(e); if(!e||e===s)return fmtNum(s); return `${fmtNum(s)} ~ ${fmtNum(e)}`; }
+
+function selectedModels(){ return (S.targetModels||[]).filter(m=>m.sel!==false); }
+function effectiveSchedule(){
+  const arr=S.schedule.map(x=>x);
+  if(!arr.some(p=>catOf(p)==="qa")) arr.push({type:"qa",status:"NOT STARTED",include:true,label:"QA",start:"",end:"",desc:"",callouts:[],cells:{}});
+  return arr;
+}
+function cellOf(task,name){ if(!task.cells)task.cells={}; if(!task.cells[name])task.cells[name]={}; return task.cells[name]; }
+function qaKey(model,item){ return model+"|||"+item; }
+function qaRows(){
+  const rows=[];
+  selectedModels().forEach(m=> S.qa_items.forEach(it=>{ if(it.scope==="multimodal"&&!m.mm)return;
+    rows.push({model:m.name,item:it.name,owner:it.owner,result:(S.qaResults&&S.qaResults[qaKey(m.name,it.name)])||"NOT STARTED",report:S.report_owner,note:it.scope==="multimodal"?"Multimodal model":""}); }));
+  return rows;
+}
+function docSections(){
+  const list=[{n:1,title:"Request Summary",kind:"summary",id:"sec-1"}]; let n=2;
+  effectiveSchedule().forEach(p=>{ if(p.include===false)return; list.push({n,title:p.label||"(untitled)",kind:"phase",phase:p,id:"sec-"+n}); n++; });
+  return list;
+}
+
+// ============ callouts ============
+function calloutsMd(arr){ const L=[]; (arr||[]).forEach(c=>{ const tag={info:"ℹ️",warning:"⚠️",note:"📝"}[c.type]||"•"; L.push(`> ${tag} **${c.title}** ${c.body}`,""); }); return L; }
+function calloutsHtml(arr){ return (arr||[]).map(c=>`<div class="callout ${c.type}"><strong>${esc(c.title)}</strong> ${esc(c.body)}</div>`).join(""); }
+function calloutsConf(arr){ return (arr||[]).map(c=>`<ac:structured-macro ac:name="${c.type}"><ac:rich-text-body><p><strong>${esc(c.title)}</strong> ${esc(c.body)}</p></ac:rich-text-body></ac:structured-macro>`).join(""); }
+
+// ============ Markdown ============
+function mdProgressTable(p){
+  const cat=catOf(p), models=selectedModels();
+  if(!models.length) return "";
+  if(cat==="model"){
+    let L=["| Model | Hardware | Current Image | Upgrade Status | Multimodal | Note |","|---|---|---|---|---|---|"];
+    models.forEach(m=>{ const c=(p.cells&&p.cells[m.name])||{}; L.push(`| ${m.name} | ${m.hw} | \`${m.img}\` | ${c.upgrade||"NOT STARTED"} | ${m.mm?"Yes":"No"} | ${c.note||""} |`); });
+    return L.join("\n");
+  } else {
+    let L=["| Model | Status | Notes |","|---|---|---|"];
+    models.forEach(m=>{ const c=(p.cells&&p.cells[m.name])||{}; L.push(`| ${m.name} | ${c.status||"NOT STARTED"} | ${c.notes||""} |`); });
+    return L.join("\n");
+  }
+}
+function genMarkdown(){
+  const r=S.request; const title=(r.wip?"(WIP)":"")+`[Request ${r.number}] ${r.title}`;
+  let L=[`# ${title}`,"","## Overview","","| Item | Details |","|---|---|"];
+  L.push(`| Request Type | ${r.task_type} |`);
+  L.push(`| Deployment Status | ${r.deployment_status} |`);
+  L.push(`| QA Overall | ${r.qa_overall} |`);
+  effectiveSchedule().forEach(p=> L.push(`| ${p.label} | ${fmtRange(p.start,p.end)} · **${p.status||"NOT STARTED"}** |`));
+  L.push("");
+  docSections().forEach(sec=>{
+    L.push(`## ${sec.n}. ${sec.title}`,"");
+    if(sec.kind==="summary"){
+      L.push(r.summary,""); L.push(...calloutsMd(S.callouts));
+    } else {
+      const p=sec.phase, cat=catOf(p);
+      if(p.desc) L.push(p.desc,"");
+      if(cat==="model"||cat==="sw"){ const t=mdProgressTable(p); if(t)L.push(t,""); }
+      else if(cat==="qa"){
+        L.push("### QA Requirements","","| QA Item | All Models | Multimodal Only |","|---|---|---|",
+          ...S.qa_items.map(it=>`| ${it.name} | ${it.scope==="all"?"✓":""} | ${it.scope==="multimodal"?"✓":""} |`),"");
+        L.push("### QA Results",`_${qaRows().length} rows · auto-generated — update Test Result as you go_`,"",
+          "| Model | Test Item | Test Owner | Test Result | Report Owner | Note |","|---|---|---|---|---|---|",
+          ...qaRows().map(x=>`| ${x.model} | ${x.item} | ${x.owner} | ${x.result} | ${x.report} | ${x.note} |`),"");
+      }
+      L.push(...calloutsMd(p.callouts));
+    }
+  });
+  return L.join("\n");
+}
+
+// ============ Confluence ============
+function confProgressTable(p){
+  const cat=catOf(p), models=selectedModels(); if(!models.length)return "";
+  if(cat==="model"){
+    let h=`<table><tbody><tr><th>Model</th><th>Hardware</th><th>Current Image</th><th>Upgrade Status</th><th>Multimodal</th><th>Note</th></tr>`;
+    models.forEach(m=>{ const c=(p.cells&&p.cells[m.name])||{}; h+=`<tr><td>${esc(m.name)}</td><td>${esc(m.hw)}</td><td><code>${esc(m.img)}</code></td><td>${lozenge(c.upgrade||"NOT STARTED")}</td><td>${m.mm?"Yes":"No"}</td><td>${esc(c.note||"")}</td></tr>`; });
+    return h+`</tbody></table>`;
+  } else {
+    let h=`<table><tbody><tr><th>Model</th><th>Status</th><th>Notes</th></tr>`;
+    models.forEach(m=>{ const c=(p.cells&&p.cells[m.name])||{}; h+=`<tr><td>${esc(m.name)}</td><td>${lozenge(c.status||"NOT STARTED")}</td><td>${esc(c.notes||"")}</td></tr>`; });
+    return h+`</tbody></table>`;
+  }
+}
+function genConfluence(){
+  const r=S.request; let P=[];
+  P.push(`<h2>Overview</h2><table><tbody><tr><th>Item</th><th>Details</th></tr>`);
+  P.push(`<tr><td>Request Type</td><td>${esc(r.task_type)}</td></tr>`);
+  P.push(`<tr><td>Deployment Status</td><td>${lozenge(r.deployment_status)}</td></tr>`);
+  P.push(`<tr><td>QA Overall</td><td>${lozenge(r.qa_overall)}</td></tr>`);
+  effectiveSchedule().forEach(p=> P.push(`<tr><td>${esc(p.label)}</td><td>${esc(fmtRange(p.start,p.end))} &nbsp; ${lozenge(p.status||"NOT STARTED")}</td></tr>`));
+  P.push(`</tbody></table>`);
+  docSections().forEach(sec=>{
+    P.push(`<h2>${sec.n}. ${esc(sec.title)}</h2>`);
+    if(sec.kind==="summary"){ P.push(`<p>${esc(r.summary)}</p>`); P.push(calloutsConf(S.callouts)); }
+    else {
+      const p=sec.phase, cat=catOf(p);
+      if(p.desc) P.push(`<p>${esc(p.desc)}</p>`);
+      if(cat==="model"||cat==="sw"){ const t=confProgressTable(p); if(t)P.push(t); }
+      else if(cat==="qa"){
+        P.push(`<h3>QA Requirements</h3><table><tbody><tr><th>QA Item</th><th>All Models</th><th>Multimodal Only</th></tr>`+
+          S.qa_items.map(it=>`<tr><td>${esc(it.name)}</td><td>${it.scope==="all"?"✓":""}</td><td>${it.scope==="multimodal"?"✓":""}</td></tr>`).join("")+`</tbody></table>`);
+        P.push(`<h3>QA Results</h3><table><tbody><tr><th>Model</th><th>Test Item</th><th>Test Owner</th><th>Test Result</th><th>Report Owner</th><th>Note</th></tr>`+
+          qaRows().map(x=>`<tr><td>${esc(x.model)}</td><td>${esc(x.item)}</td><td>${esc(x.owner)}</td><td>${lozenge(x.result)}</td><td>${esc(x.report)}</td><td>${esc(x.note)}</td></tr>`).join("")+`</tbody></table>`);
+      }
+      P.push(calloutsConf(p.callouts));
+    }
+  });
+  return P.join("\n");
+}
+
+// ============ HTML preview ============
+function htProgressTable(p){
+  const cat=catOf(p), models=selectedModels(); if(!models.length)return `<p class="hint">No target models selected.</p>`;
+  if(cat==="model"){
+    let h=`<table><tr><th>Model</th><th>Hardware</th><th>Current Image</th><th>Upgrade Status</th><th>Multimodal</th><th>Note</th></tr>`;
+    models.forEach(m=>{ const c=(p.cells&&p.cells[m.name])||{}; h+=`<tr><td>${esc(m.name)}</td><td>${esc(m.hw)}</td><td><code>${esc(m.img)}</code></td><td>${badge(c.upgrade||"NOT STARTED")}</td><td>${m.mm?"Yes":"No"}</td><td>${esc(c.note||"")}</td></tr>`; });
+    return h+`</table>`;
+  } else {
+    let h=`<table><tr><th>Model</th><th>Status</th><th>Notes</th></tr>`;
+    models.forEach(m=>{ const c=(p.cells&&p.cells[m.name])||{}; h+=`<tr><td>${esc(m.name)}</td><td>${badge(c.status||"NOT STARTED")}</td><td>${esc(c.notes||"")}</td></tr>`; });
+    return h+`</table>`;
+  }
+}
+function genHTML(){
+  const r=S.request; const title=(r.wip?"(WIP)":"")+`[Request ${r.number}] ${r.title}`;
+  let h=`<h1>${esc(title)}</h1>`;
+  h+=`<h2>Overview</h2><table><tr><th>Item</th><th>Details</th></tr>`;
+  h+=`<tr><td>Request Type</td><td>${esc(r.task_type)}</td></tr>`;
+  h+=`<tr><td>Deployment Status</td><td>${badge(r.deployment_status)}</td></tr>`;
+  h+=`<tr><td>QA Overall</td><td>${badge(r.qa_overall)}</td></tr>`;
+  effectiveSchedule().forEach(p=> h+=`<tr><td>${esc(p.label)}</td><td>${esc(fmtRange(p.start,p.end))} &nbsp; ${badge(p.status||"NOT STARTED")}</td></tr>`);
+  h+=`</table>`;
+  docSections().forEach(sec=>{
+    h+=`<h2 id="${sec.id}">${sec.n}. ${esc(sec.title)}</h2>`;
+    if(sec.kind==="summary"){ h+=`<p>${esc(r.summary)}</p>`; h+=calloutsHtml(S.callouts); }
+    else {
+      const p=sec.phase, cat=catOf(p);
+      if(p.desc) h+=`<p>${esc(p.desc)}</p>`;
+      if(cat==="model"||cat==="sw") h+=htProgressTable(p);
+      else if(cat==="qa"){
+        h+=`<h3>QA Requirements</h3><table><tr><th>QA Item</th><th>All Models</th><th>Multimodal Only</th></tr>`+
+          S.qa_items.map(it=>`<tr><td>${esc(it.name)}</td><td>${it.scope==="all"?"✓":""}</td><td>${it.scope==="multimodal"?"✓":""}</td></tr>`).join("")+`</table>`;
+        h+=`<h3>QA Results <span style="font-size:11px;color:var(--muted);font-weight:400">(${qaRows().length} rows · auto)</span></h3><table><tr><th>Model</th><th>Test Item</th><th>Test Owner</th><th>Test Result</th><th>Report Owner</th><th>Note</th></tr>`+
+          qaRows().map(x=>`<tr><td>${esc(x.model)}</td><td>${esc(x.item)}</td><td>${esc(x.owner)}</td><td>${badge(x.result)}</td><td>${esc(x.report)}</td><td>${esc(x.note)}</td></tr>`).join("")+`</table>`;
+      }
+      h+=calloutsHtml(p.callouts);
+    }
+  });
+  return h;
+}
+
+// ============ FORM helpers ============
+function bind(obj,key,node,ev="input"){ node.addEventListener(ev,()=>{ obj[key]=node.type==="checkbox"?node.checked:node.value; refresh(); }); }
+function card(title,openDefault,builder){
+  const d=el("details",{class:"card"}); if(openDefault)d.open=true;
+  d.append(el("summary",{},el("span",{class:"chev"},"▸"),title));
+  const body=el("div",{class:"body"}); builder(body); d.append(body); return d;
+}
+function textField(labelTxt,obj,key,opts={}){
+  const wrap=el("div"); wrap.append(el("label",{class:"field"},labelTxt));
+  const node=opts.area?el("textarea",{}):el("input",{type:"text"});
+  node.value=obj[key]??""; if(opts.cls)node.classList.add(opts.cls);
+  bind(obj,key,node); wrap.append(node);
+  if(opts.hint)wrap.append(el("p",{class:"hint"},opts.hint));
+  return wrap;
+}
+function dateField(labelTxt,obj,key){
+  const wrap=el("div"); wrap.append(el("label",{class:"field"},labelTxt));
+  const node=el("input",{type:"date"}); node.value=obj[key]??""; bind(obj,key,node,"change"); wrap.append(node); return wrap;
+}
+function selectField(labelTxt,obj,key,options){
+  const wrap=el("div"); wrap.append(el("label",{class:"field"},labelTxt));
+  const sel=el("select",{}); options.forEach(o=> sel.append(el("option",{value:o,...(obj[key]===o?{selected:"selected"}:{})},o)));
+  sel.addEventListener("change",()=>{obj[key]=sel.value;refresh();}); wrap.append(sel); return wrap;
+}
+function statusButtons(labelTxt,obj,key){
+  const wrap=el("div"); wrap.append(el("label",{class:"field"},labelTxt));
+  const seg=el("div",{class:"statusseg"}); if(!obj[key])obj[key]="NOT STARTED";
+  TASK_STATES.forEach(([v,c])=>{ const btn=el("button",{type:"button",class:"stbtn"+(obj[key]===v?" on "+c:"")},v);
+    btn.addEventListener("click",()=>{ obj[key]=v; [...seg.children].forEach(x=>x.className="stbtn"); btn.className="stbtn on "+c; refresh(); }); seg.append(btn); });
+  wrap.append(seg); return wrap;
+}
+function statusRow(labelTxt,obj,key){
+  if(!obj[key])obj[key]="NOT STARTED";
+  const wrap=el("div",{class:"inline",style:"justify-content:space-between;gap:10px;margin:3px 0"});
+  wrap.append(el("span",{style:"font-size:12px;color:var(--muted);min-width:120px"},labelTxt));
+  const seg=el("div",{class:"statusseg"});
+  TASK_STATES.forEach(([v,c])=>{ const btn=el("button",{type:"button",class:"stbtn"+(obj[key]===v?" on "+c:"")},v);
+    btn.addEventListener("click",()=>{obj[key]=v;[...seg.children].forEach(z=>z.className="stbtn");btn.className="stbtn on "+c;refresh();}); seg.append(btn); });
+  wrap.append(seg); return wrap;
+}
+function noteRow(labelTxt,obj,key){
+  const wrap=el("div",{style:"margin:2px 0 10px"}); wrap.append(el("label",{class:"field",style:"margin:2px 0"},labelTxt));
+  const inp=el("input",{type:"text"}); inp.value=obj[key]??""; inp.addEventListener("input",()=>{obj[key]=inp.value;refresh();}); wrap.append(inp); return wrap;
+}
+function typeSelect(item){
+  const wrap=el("div"); wrap.append(el("label",{class:"field"},"Task Type (sets the table template)"));
+  const sel=el("select",{}); TYPES.forEach(o=> sel.append(el("option",{value:o.v,...(item.type===o.v?{selected:"selected"}:{})},o.t)));
+  sel.addEventListener("change",()=>{ item.type=sel.value; refresh(); renderForm(); }); wrap.append(sel); return wrap;
+}
+function calloutEditor(container, arr, label){
+  container.append(el("label",{class:"field",style:"margin-top:12px"},label));
+  repeat(container, arr, (c,i)=>{
+    const r1=el("div",{class:"row2"}); r1.append(selectField("Type",c,"type",["info","warning","note"])); r1.append(textField("Title",c,"title"));
+    const r2=textField("Body",c,"body",{area:true}); return [r1,r2];
+  }, ()=>({type:"info",title:"",body:""}), "Add callout");
+}
+
+// ---- cluster-status import ----
+function parseCluster(text){
+  const out=[], seen={};
+  const re=/(B300|H100|H200|L40S)\s+([a-z0-9][\w.\-]*)\s+GPUs[\s\S]{0,90}?Image\s+(vllm-openai:\S+)/g;
+  let m;
+  while((m=re.exec(text))){ const name=m[2]; if(seen[name])continue; seen[name]=1; out.push({name, hw:m[1], img:m[3].replace(/[<,)].*$/,"")}); }
+  return out;
+}
+function applyParsed(list){
+  if(!list.length){ toast("No models found in the pasted text."); return; }
+  list.forEach(p=>{ const ex=S.targetModels.find(m=>m.name===p.name); if(ex){ ex.hw=p.hw; ex.img=p.img; } else { S.targetModels.push({name:p.name,hw:p.hw,img:p.img,mm:false,sel:true}); } });
+  renderForm(); refresh(); toast(`Imported ${list.length} model(s)`);
+}
+async function fetchCluster(){
+  toast("Fetching cluster-status…");
+  try{ const res=await fetch(CLUSTER_URL,{mode:"cors"}); const txt=await res.text(); applyParsed(parseCluster(txt)); }
+  catch(e){ toast("Fetch blocked (CORS/VPN). Use “Paste page text” instead."); }
+}
+
+// ---- task table modal (per-model status + note) ----
+function taskTableEditor(container, task){
+  const cat=catOf(task), models=selectedModels(); container.innerHTML="";
+  if(!models.length){ container.append(el("p",{class:"hint"},"No target models selected. Add/select models in ② Target Models.")); return; }
+  container.append(el("p",{class:"hint",style:"margin-bottom:6px"},"Rows come from selected Target Models. Set per-model status (3 buttons) and a note here. Model / Hardware / Image are edited in ② Target Models."));
+  models.forEach(m=>{ const c=cellOf(task,m.name);
+    container.append(el("div",{style:"font-weight:700;font-size:12px;margin:10px 0 2px;color:#333"}, m.name+"  ",
+      el("span",{style:"font-weight:400;color:var(--muted)"}, `${m.hw} · ${m.img}`)));
+    if(cat==="model"){ container.append(statusRow("Upgrade Status",c,"upgrade")); container.append(noteRow("Note",c,"note")); }
+    else { container.append(statusRow("Status",c,"status")); container.append(noteRow("Notes",c,"notes")); }
+  });
+}
+function qaEditor(container){
+  container.innerHTML="";
+  container.append(el("label",{class:"field",style:"font-size:13px;color:var(--ink)"},"QA Requirements (rules)"));
+  container.append(el("p",{class:"hint",style:"margin-bottom:6px"},"QA Results auto-expands from selected Target Models. scope=multimodal adds rows only for multimodal models."));
+  repeat(container,S.qa_items,(it,i)=>{
+    const r1=el("div",{class:"row2"}); r1.append(textField("QA Item",it,"name")); r1.append(textField("Test Owner",it,"owner")); r1.append(selectField("Scope",it,"scope",["all","multimodal"]));
+    return [r1];
+  }, ()=>({name:"New QA",owner:"MV team",scope:"all"}), "Add QA item");
+  container.append(el("div",{style:"margin-top:10px"},textField("Report Owner (shared)",S,"report_owner")));
+  container.append(el("label",{class:"field",style:"font-size:13px;color:var(--ink);margin-top:16px"},"QA Progress — Test Result per Model × Item"));
+  const rows=qaRows();
+  if(!rows.length){ container.append(el("p",{class:"hint"},"No selected models yet.")); return; }
+  let lastModel=null;
+  rows.forEach(x=>{ if(x.model!==lastModel){ container.append(el("div",{style:"font-weight:700;font-size:12px;margin:8px 0 2px;color:#333"},x.model)); lastModel=x.model; }
+    const key=qaKey(x.model,x.item); if(!S.qaResults[key])S.qaResults[key]="NOT STARTED";
+    container.append(statusRow(x.item, S.qaResults, key));
+  });
+}
+function openModal(task){
+  const cat=catOf(task);
+  const overlay=el("div",{class:"modal-overlay",onclick:e=>{ if(e.target===overlay) close(); }});
+  const titleTxt = cat==="qa" ? "Edit QA requirements/Progress — "+(task.label||"") : "Edit Progress Table — "+(task.label||"");
+  const head=el("div",{class:"modal-head"}, el("span",{},titleTxt), el("span",{class:"sp"}), el("button",{class:"mini",onclick:()=>close()},"✕ Close"));
+  const body=el("div",{class:"modal-body"});
+  if(cat==="qa") qaEditor(body);
+  else if(cat==="model"||cat==="sw") taskTableEditor(body,task);
+  else body.append(el("p",{class:"hint"},"This task type has no table (description only)."));
+  const modal=el("div",{class:"modal"}); modal.append(head,body); overlay.append(modal); $("#modalRoot").append(overlay);
+  function close(){ overlay.remove(); }
+  document.addEventListener("keydown",function onesc(e){ if(e.key==="Escape"){ close(); document.removeEventListener("keydown",onesc);} });
+}
+
+function renderForm(){
+  const F=$("#form"); F.innerHTML="";
+
+  // ① Basic Info
+  F.append(card("① Basic Info",true,b=>{
+    const r=S.request;
+    const row=el("div",{class:"row2"}); row.append(textField("Request #",r,"number")); row.append(textField("Title",r,"title")); b.append(row);
+    const chk=el("label",{class:"chk",style:"margin-top:10px"}); const cb=el("input",{type:"checkbox"}); cb.checked=r.wip;
+    cb.addEventListener("change",()=>{r.wip=cb.checked;refresh();}); chk.append(cb,"Prefix title with (WIP)"); b.append(el("div",{},chk));
+    const dm=el("div",{class:"inline",style:"margin-top:10px;gap:8px"});
+    dm.append(el("span",{class:"field",style:"margin:0"},"Date display:"));
+    const dseg=el("div",{class:"statusseg"});
+    [["range","Start ~ End"],["endonly","End only"]].forEach(([v,t])=>{ const btn=el("button",{type:"button",class:"stbtn"+(S.dateMode===v?" on yellow":"")},t);
+      btn.addEventListener("click",()=>{ S.dateMode=v; [...dseg.children].forEach(x=>x.className="stbtn"); btn.className="stbtn on yellow"; refresh(); }); dseg.append(btn); });
+    dm.append(dseg); b.append(dm);
+    const row2=el("div",{class:"row2",style:"margin-top:6px"});
+    row2.append(statusButtons("Deployment Status",r,"deployment_status")); row2.append(statusButtons("QA Overall",r,"qa_overall")); b.append(row2);
+    b.append(textField("Request Type (free text)",r,"task_type",{area:true}));
+    b.append(textField("📝 Request Summary (you write this)",r,"summary",{area:true,cls:"summary-hl",hint:"The only part you rewrite for each request."}));
+    calloutEditor(b, S.callouts, "Request Summary callouts (optional)");
+  }));
+
+  // ② Target Models
+  F.append(card("② Target Models (shared across all tasks)",true,b=>{
+    const bar=el("div",{class:"inline",style:"gap:8px;flex-wrap:wrap;margin-bottom:8px"});
+    bar.append(el("button",{class:"tablebtn",onclick:fetchCluster},"⤓ Fetch from cluster-status"));
+    const pasteWrap=el("div",{hidden:true,style:"margin:8px 0"});
+    const ta=el("textarea",{style:"min-height:90px"}); ta.setAttribute("placeholder","Open cluster-status, select all (Ctrl/Cmd+A), copy, and paste here…");
+    pasteWrap.append(el("label",{class:"field"},"Paste cluster-status page text"),ta,
+      el("button",{class:"tablebtn",style:"margin-top:6px",onclick:()=>applyParsed(parseCluster(ta.value))},"Parse & import"));
+    bar.append(el("button",{class:"mini",onclick:()=>{ pasteWrap.hidden=!pasteWrap.hidden; }},"Paste page text"));
+    b.append(bar); b.append(pasteWrap);
+    b.append(el("p",{class:"hint",style:"margin-bottom:6px"},"Uncheck “include” to drop a model from this request. Edit names/hardware/image as needed. These feed every task table + QA."));
+    repeat(b,S.targetModels,(m,i)=>{
+      const top=el("div",{class:"inline",style:"gap:14px;flex-wrap:wrap"});
+      const scb=el("input",{type:"checkbox"}); scb.checked=m.sel!==false; scb.addEventListener("change",()=>{m.sel=scb.checked;refresh();});
+      top.append(el("label",{class:"chk"},scb,"include"));
+      const mcb=el("input",{type:"checkbox"}); mcb.checked=!!m.mm; mcb.addEventListener("change",()=>{m.mm=mcb.checked;refresh();});
+      top.append(el("label",{class:"chk"},mcb,"multimodal"));
+      const r1=el("div",{class:"row2"}); r1.append(textField("Model",m,"name")); r1.append(textField("Hardware",m,"hw"));
+      const r2=textField("Current Image",m,"img");
+      return [top,r1,r2];
+    }, ()=>({name:"new-model",hw:"",img:"",mm:false,sel:true}), "Add model", true);
+  }));
+
+  // ③ Tasks / Schedule
+  F.append(card("③ Tasks / Schedule (= document sections, in order)",true,b=>{
+    b.append(el("p",{class:"hint",style:"margin-bottom:8px"},"Each item becomes a numbered section. Press “▦ Edit table” to set per-model status/notes in a popup. Status shows in Overview. Uncheck “Include section” to omit its detail section. Drag to reorder."));
+    repeat(b,S.schedule,(p,i)=>{
+      const cat=catOf(p);
+      const r0=el("div",{class:"inline",style:"justify-content:space-between"},
+        el("span",{class:"pill "+cat}, cat==="qa"?"QA tables":"Progress Table"),
+        el("button",{class:"tablebtn",onclick:()=>openModal(p)}, cat==="qa"?"▦ Edit QA requirements/Progress":"▦ Edit table"));
+      const r1=typeSelect(p);
+      const rs=statusButtons("Status",p,"status");
+      const inc=el("label",{class:"chk",style:"margin-top:8px"}); const icb=el("input",{type:"checkbox"}); icb.checked=p.include!==false;
+      icb.addEventListener("change",()=>{p.include=icb.checked;refresh();renderForm();}); inc.append(icb,"Include section in document");
+      const r2=textField("Section title (label)",p,"label");
+      const r3=el("div",{class:"row2"}); r3.append(dateField("Start",p,"start")); r3.append(dateField("End",p,"end"));
+      const r4=textField("Short description",p,"desc",{area:true});
+      if(!Array.isArray(p.callouts))p.callouts=[];
+      const cc=el("div",{style:"margin-top:6px"}); calloutEditor(cc,p.callouts,"Section callouts (optional)");
+      return [r0,r1,rs,el("div",{},inc),r2,r3,r4,cc];
+    }, ()=>({type:"moreh_sw_upgrade",status:"NOT STARTED",include:true,label:"New Task",start:"",end:"",desc:"",callouts:[],cells:{}}), "Add task / phase", true);
+    b.append(el("p",{class:"hint",style:"margin-top:8px"},"※ A QA section is always guaranteed even if you don't add one."));
+  }));
+}
+
+function repeat(container,arr,rowBuilder,factory,addLabel,draggable=false){
+  const list=el("div"); container.append(list);
+  function redraw(){
+    list.innerHTML="";
+    arr.forEach((item,i)=>{
+      const it=el("div",{class:"repeat-item"+(item.include===false?" excluded":"")}); if(draggable)it.setAttribute("draggable","true");
+      const head=el("div",{class:"head"});
+      if(draggable)head.append(el("span",{class:"grip"},"⋮⋮"));
+      head.append(el("span",{class:"tag",style:"background:var(--grey);color:var(--grey-fg)"},"#"+(i+1)));
+      head.append(el("span",{style:"flex:1"}));
+      head.append(el("button",{class:"ghost mini",onclick:()=>{if(i>0){[arr[i-1],arr[i]]=[arr[i],arr[i-1]];refresh();redraw();}}},"↑"));
+      head.append(el("button",{class:"ghost mini",onclick:()=>{if(i<arr.length-1){[arr[i+1],arr[i]]=[arr[i],arr[i+1]];refresh();redraw();}}},"↓"));
+      head.append(el("button",{class:"ghost mini",style:"color:var(--red-fg)",onclick:()=>{arr.splice(i,1);refresh();redraw();}},"✕ Delete"));
+      it.append(head);
+      rowBuilder(item,i).forEach(n=>it.append(n));
+      if(draggable){
+        it.addEventListener("dragstart",e=>{it.classList.add("drag");e.dataTransfer.setData("text/plain",i);});
+        it.addEventListener("dragend",()=>it.classList.remove("drag"));
+        it.addEventListener("dragover",e=>{e.preventDefault();it.classList.add("over");});
+        it.addEventListener("dragleave",()=>it.classList.remove("over"));
+        it.addEventListener("drop",e=>{e.preventDefault();it.classList.remove("over");const from=+e.dataTransfer.getData("text/plain"); if(from===i)return; const[mv]=arr.splice(from,1); arr.splice(i,0,mv); refresh(); redraw();});
+      }
+      list.append(it);
+    });
+  }
+  redraw();
+  container.append(el("button",{class:"addbtn",onclick:()=>{arr.push(factory());refresh();redraw();}},"＋ "+addLabel));
+}
+
+function curText(){ return currentFmt==="conf"?genConfluence():genMarkdown(); }
+function refresh(){
+  $("#pvRendered").innerHTML=genHTML();
+  $("#pvRaw").textContent=curText();
+  $("#fmtNote").textContent= currentFmt==="conf"
+    ? "Confluence storage format — status cells render as colored lozenges you can click & change in Confluence."
+    : "Markdown — paste into any markdown editor. (For clickable status lozenges use the Confluence tab.)";
+  save();
+}
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+function fileBase(){ const r=S.request; return ((r.wip?"(WIP)":"")+`[Request ${r.number}] ${r.title}`).replace(/[\\/:*?"<>|]/g,"_"); }
+$("#btnDownload").addEventListener("click",()=>{
+  const conf=currentFmt==="conf"; const blob=new Blob([curText()],{type:"text/plain;charset=utf-8"});
+  const a=el("a",{href:URL.createObjectURL(blob),download:fileBase()+(conf?".confluence.xml":".md")}); document.body.append(a); a.click(); a.remove();
+  toast("Downloaded "+(conf?"Confluence XML":"Markdown"));
+});
+$("#btnCopy").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(curText()); toast((currentFmt==="conf"?"Confluence":"Markdown")+" copied"); } catch(e){ toast("Copy failed — select in the text panel"); } });
+$("#btnReset").addEventListener("click",()=>{ if(confirm("Reset to the default template? Current input will be lost.")){ S=clone(DEFAULT); renderForm(); refresh(); toast("Reset done"); } });
+function showTab(which){
+  $("#tabRendered").classList.toggle("on",which==="pre"); $("#tabMd").classList.toggle("on",which==="md"); $("#tabConf").classList.toggle("on",which==="conf");
+  $("#pvRendered").hidden = which!=="pre"; $("#pvText").hidden = which==="pre";
+  if(which==="md"||which==="conf"){ currentFmt=which; refresh(); }
+}
+$("#tabRendered").addEventListener("click",()=>showTab("pre"));
+$("#tabMd").addEventListener("click",()=>showTab("md"));
+$("#tabConf").addEventListener("click",()=>showTab("conf"));
+
+renderForm(); refresh();
+</script>
+</body>
+</html>
