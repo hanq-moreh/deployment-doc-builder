@@ -427,14 +427,17 @@ function parseCluster(text){
   return out;
 }
 function applyParsed(list){
-  if(!list.length){ toast("No models found in the pasted text."); return; }
-  list.forEach(p=>{ const ex=S.targetModels.find(m=>m.name===p.name); if(ex){ ex.hw=p.hw; ex.img=p.img; } else { S.targetModels.push({name:p.name,hw:p.hw,img:p.img,mm:false,sel:true}); } });
+  if(!list||!list.length){ toast("No models found."); return; }
+  list.forEach(p=>{ const ex=S.targetModels.find(m=>m.name===p.name); if(ex){ ex.hw=p.hw; ex.img=p.img; if(typeof p.mm==="boolean")ex.mm=p.mm; } else { S.targetModels.push({name:p.name,hw:p.hw,img:p.img,mm:!!p.mm,sel:true}); } });
   renderForm(); refresh(); toast(`Imported ${list.length} model(s)`);
 }
 async function fetchCluster(){
-  toast("Fetching cluster-status…");
-  try{ const res=await fetch(CLUSTER_URL,{mode:"cors"}); const txt=await res.text(); applyParsed(parseCluster(txt)); }
-  catch(e){ toast("Fetch blocked (CORS/VPN). Use “Paste page text” instead."); }
+  toast("Loading models…");
+  // 1) same-origin models.json (kept fresh by refresh_models.sh) — no CORS
+  try{ const res=await fetch("./models.json",{cache:"no-store"}); if(res.ok){ const arr=await res.json(); if(Array.isArray(arr)&&arr.length){ applyParsed(arr); return; } } }catch(e){}
+  // 2) direct cluster-status (only if same network + server sends CORS)
+  try{ const res=await fetch(CLUSTER_URL,{mode:"cors"}); const txt=await res.text(); const list=parseCluster(txt); if(list.length){ applyParsed(list); return; } }catch(e){}
+  toast("Couldn't auto-load. Use “Paste page text”, or run refresh_models.sh to update models.json.");
 }
 
 // ---- task table modal (per-model status + note) ----
@@ -606,6 +609,20 @@ $("#tabMd").addEventListener("click",()=>showTab("md"));
 $("#tabConf").addEventListener("click",()=>showTab("conf"));
 
 renderForm(); refresh();
+
+// auto-load models.json on open (same-origin, no CORS) so the page is always current with zero clicks
+(async function autoloadModels(){
+  try{
+    const r=await fetch("./models.json",{cache:"no-store"});
+    if(!r.ok) return;
+    const arr=await r.json();
+    if(!Array.isArray(arr)||!arr.length) return;
+    arr.forEach(p=>{ const ex=S.targetModels.find(m=>m.name===p.name);
+      if(ex){ ex.hw=p.hw; ex.img=p.img; if(typeof p.mm==="boolean")ex.mm=p.mm; }
+      else S.targetModels.push({name:p.name,hw:p.hw,img:p.img,mm:!!p.mm,sel:true}); });
+    renderForm(); refresh();
+  }catch(e){/* offline or local file:// — keep built-in defaults */}
+})();
 </script>
 </body>
 </html>

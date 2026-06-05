@@ -1,0 +1,39 @@
+name: Refresh cluster models
+
+# 주기적으로 cluster-status를 받아 models.json 을 자동 갱신/커밋합니다.
+# ⚠ cluster-status는 사내망(172.16.x / ce.moreh.dev)이라 GitHub 기본(클라우드) 러너로는 닿지 않습니다.
+#    → 반드시 "사내망 안에 등록한 self-hosted runner" 에서 실행돼야 동작합니다.
+#      (Repo → Settings → Actions → Runners → New self-hosted runner)
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"      # 30분마다 (원하는 주기로 수정; UTC 기준)
+  workflow_dispatch:             # 수동 실행 버튼
+
+permissions:
+  contents: write                # models.json 커밋/푸시 권한
+
+concurrency:
+  group: refresh-models
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: [self-hosted]       # 사내망 러너. 특정 라벨 쓰면 [self-hosted, moreh] 처럼 지정
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch & parse cluster-status -> models.json
+        run: bash refresh_models.sh
+
+      - name: Commit & push if changed
+        run: |
+          git config user.name  "cluster-bot"
+          git config user.email "cluster-bot@users.noreply.github.com"
+          git add models.json
+          if git diff --cached --quiet; then
+            echo "no change — skip"
+          else
+            git commit -m "auto: refresh models.json ($(date -u +%FT%TZ))"
+            git push
+          fi
